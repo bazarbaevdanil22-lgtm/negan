@@ -87,7 +87,10 @@ SessionCookie = Annotated[str | None, Cookie(alias=COOKIE)]
 
 def check_origin(request: Request):
     origin = request.headers.get("origin")
-    if origin is not None and origin != str(request.base_url).rstrip("/"):
+    allowed_origins = {str(request.base_url).rstrip("/")}
+    if render_url := os.getenv("RENDER_EXTERNAL_URL"):
+        allowed_origins.add(render_url.rstrip("/"))
+    if origin is not None and origin not in allowed_origins:
         raise HTTPException(403, "Недопустимый источник запроса.")
 
 

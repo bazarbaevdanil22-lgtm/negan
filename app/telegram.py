@@ -13,6 +13,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
 from pydantic import BaseModel, Field, SecretStr, model_validator
 
 from . import analysis_profile, auth, db
+from .storage_keys import storage_cipher
 from .telegram_analysis import analyze as analyze_locally
 
 bots_router = APIRouter(prefix="/api/bots", tags=["Telegram"])
@@ -93,13 +94,13 @@ def initialize():
 
 def cipher() -> Fernet:
     try:
-        return Fernet(os.environ["SUPPORT_TELEGRAM_KEY"])
-    except (KeyError, ValueError):
+        return storage_cipher(os.getenv("SUPPORT_TELEGRAM_KEY"), b"telegram")
+    except ValueError:
         raise HTTPException(503, "На сервере требуется настроить ключ шифрования Telegram.") from None
 
 
 def public_origin() -> str:
-    url = os.getenv("SUPPORT_TELEGRAM_WEBHOOK_BASE_URL", "").strip().rstrip("/")
+    url = (os.getenv("SUPPORT_TELEGRAM_WEBHOOK_BASE_URL") or os.getenv("RENDER_EXTERNAL_URL", "")).strip().rstrip("/")
     parts = urlsplit(url)
     if (parts.scheme != "https" or not parts.hostname or parts.username or parts.password
             or parts.path or parts.query or parts.fragment):

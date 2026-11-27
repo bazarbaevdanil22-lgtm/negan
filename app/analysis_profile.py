@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, SecretStr
 
 from . import db
 from .nlp import Analyzer, allowed_api_urls, analysis_setting
+from .storage_keys import storage_cipher
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +27,7 @@ class Update(BaseModel, str_strip_whitespace=True):
 def encryption() -> Fernet:
     key = analysis_setting("SUPPORT_PROFILE_KEY") or analysis_setting("SUPPORT_TELEGRAM_KEY")
     try:
-        return Fernet(key)
+        return storage_cipher(key, b"profile")
     except ValueError:
         raise HTTPException(503, "На сервере не настроено шифрование ключей API.") from None
 

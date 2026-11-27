@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: kontur-negan
+    runtime: python
+    plan: free
+    buildCommand: python -m pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1 --no-access-log
+    healthCheckPath: /healthz
+    envVars:
+      - key: SUPPORT_DB
+        value: /tmp/kontur-appeals.sqlite3
+      - key: SUPPORT_DEMO
+        value: '0'
+      - key: SUPPORT_SECURE_COOKIE
+        value: '1'
+      - key: SUPPORT_STORAGE_SECRET
+        generateValue: true

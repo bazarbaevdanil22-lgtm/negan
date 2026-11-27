@@ -60,6 +60,11 @@ class PageFilters(Filters):
     offset: int = Field(default=0, ge=0)
 
 
+@app.get("/healthz", include_in_schema=False)
+def health():
+    return {"status": "ok"}
+
+
 @app.get("/", include_in_schema=False)
 def home(session: auth.SessionCookie = None):
     page = "index.html" if auth.current_login(session) else "sign-in.html"
