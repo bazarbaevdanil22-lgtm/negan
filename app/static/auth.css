@@ -1,0 +1,47 @@
+.auth-page {
+  box-sizing: border-box;
+  min-height: 100vh;
+  margin: 0;
+  padding: clamp(16px, 5vw, 48px);
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at top left, #dfe7ff, transparent 65%), #f5f7fc;
+  color: #182744;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+.auth-card {
+  box-sizing: border-box;
+  width: min(100%, 440px);
+  padding: clamp(20px, 5vw, 36px);
+  border: 1px solid #dce4f2;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 24px 64px #23397118;
+}
+
+.auth-brand { margin: 0; color: #3657a7; font-weight: 700; }
+.auth-card h1 { margin: 8px 0 24px; font-size: clamp(1.55rem, 5vw, 2rem); }
+.auth-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; background: #eef2fa; border-radius: 12px; }
+.auth-card button, .auth-card input { box-sizing: border-box; width: 100%; min-height: 44px; font: inherit; border-radius: 9px; }
+.auth-card button { padding: 8px; color: inherit; cursor: pointer; font-weight: 650; }
+.auth-card button:disabled { opacity: .65; cursor: wait; }
+.auth-modes button { background: transparent; border: 0; }
+.auth-modes button[aria-pressed="true"] { color: #2449a3; background: #fff; box-shadow: 0 1px 4px #23397128; }
+.auth-card form { display: grid; gap: 8px; margin-block: 18px 12px; }
+.auth-card label { margin-top: 4px; font-weight: 650; }
+.auth-card input { padding: 8px 12px; border: 1px solid #adbcd4; color: inherit; background: #fff; }
+.auth-card :focus-visible { outline: 2px solid #305bd1; outline-offset: 2px; }
+.auth-card #password-hint { margin: 0 0 8px; color: #4e607d; font-size: .875rem; }
+.auth-card #auth-error, .account-error { color: #a52231; }
+.auth-card #auth-error { margin: 0 0 8px; }
+.auth-card .auth-primary { border: 1px solid #294eb3; background: #294eb3; color: #fff; }
+.account { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 12px; min-width: 0; }
+#account-name { overflow-wrap: anywhere; }
+.account-error { margin: 12px clamp(16px, 4vw, 40px); }
+
+@media (max-width: 560px) {
+  .topbar:has(.account) { flex-wrap: wrap; height: auto; min-height: 56px; gap: 8px; padding-block: 8px; }
+  .account { justify-content: flex-start; }
+  .account .today { display: none; }
+}

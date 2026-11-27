@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Контур · Вход и регистрация</title>
+  <link rel="stylesheet" href="/static/auth.css">
+  <link rel="stylesheet" href="/static/motion.css">
+  <script src="/static/motion.js" defer></script>
+  <script src="/static/auth.js?v=6" defer></script>
+</head>
+<body class="auth-page">
+  <main class="auth-card" aria-labelledby="auth-title">
+    <p class="auth-brand">Контур / Аналитика поддержки</p>
+    <h1 id="auth-title">Вход в аккаунт</h1>
+    <div class="auth-modes" role="group" aria-label="Режим формы">
+      <button type="button" data-mode="login" aria-pressed="true">Войти</button>
+      <button type="button" data-mode="register" aria-pressed="false">Регистрация</button>
+    </div>
+    <form id="auth-form" method="post" novalidate>
+      <label id="registration-name-label" for="registration-name" hidden>Имя</label>
+      <input id="registration-name" name="name" autocomplete="given-name" maxlength="80" hidden disabled>
+      <label for="login">Логин</label>
+      <input id="login" name="login" autocomplete="username" maxlength="80" required>
+      <label for="password">Пароль</label>
+      <input id="password" name="password" type="password" autocomplete="current-password"
+             minlength="6" maxlength="128" aria-describedby="password-hint" required>
+      <p id="password-hint">Минимум 6 символов</p>
+      <p id="auth-error" role="alert" hidden></p>
+      <button id="auth-submit" class="auth-primary" type="submit">Войти</button>
+    </form>
+  </main>
+</body>
+</html>

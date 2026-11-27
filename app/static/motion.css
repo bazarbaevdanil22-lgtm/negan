@@ -1,0 +1,120 @@
+:root {
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-micro: 190ms;
+  --motion-panel: 410ms;
+  --motion-page: 560ms;
+  scroll-behavior: smooth;
+}
+
+@view-transition { navigation: auto; }
+
+:root[data-workspace-transition] { view-transition-name: none; }
+:root[data-workspace-transition] .content { view-transition-name: workspace; }
+::view-transition { pointer-events: none; }
+::view-transition-group(root), ::view-transition-group(workspace) { animation: none; }
+
+::view-transition-old(root), ::view-transition-old(workspace) {
+  animation: page-out var(--motion-page) var(--motion-ease) both;
+}
+::view-transition-new(root), ::view-transition-new(workspace) {
+  animation: page-in var(--motion-page) var(--motion-ease) both;
+}
+@keyframes page-out { to { opacity: 0; transform: translateY(-10px); } }
+@keyframes page-in { from { opacity: 0; transform: translateY(14px); } }
+
+nav[data-motion-indicator], .auth-modes[data-motion-indicator] { position: relative; }
+.filters[data-motion-indicator] { position: relative; }
+[data-motion-indicator] > :is(.nav-item, button) { position: relative; z-index: 1; }
+nav[data-motion-indicator] .nav-item.active,
+.auth-modes[data-motion-indicator] button[aria-pressed="true"] { background: transparent; box-shadow: none; }
+.motion-indicator {
+  position: absolute;
+  pointer-events: none;
+  z-index: 0;
+}
+.motion-indicator[data-ready] { transition: transform 390ms var(--motion-ease); }
+[data-motion-indicator="y"] > .motion-indicator {
+  inset: 0 0 auto;
+  height: 40px;
+  border-radius: 8px;
+  background: #26436f;
+  transform-origin: top center;
+}
+[data-motion-indicator="x"] > .motion-indicator {
+  inset: 4px auto 4px 0;
+  width: 100px;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 1px 4px #23397128;
+  transform-origin: left center;
+}
+[data-motion-indicator="filter"] > .motion-indicator {
+  inset: 0 auto auto 0;
+  z-index: 2;
+  width: 100px;
+  height: 2px;
+  border-radius: 2px;
+  background: #356aff;
+  transform-origin: left center;
+  opacity: 0;
+}
+[data-motion-indicator="filter"]:focus-within > .motion-indicator[data-ready] { opacity: 1; }
+[data-motion-indicator="filter"] > .motion-indicator[data-ready] {
+  transition: transform 390ms var(--motion-ease), opacity 190ms var(--motion-ease);
+}
+.check-field input[role="switch"] {
+  appearance: none;
+  position: relative;
+  inline-size: 34px;
+  block-size: 20px;
+  border: 1px solid #687b9b;
+  border-radius: 20px;
+  background: #687b9b;
+}
+.check-field input[role="switch"]:checked { background: #305bd1; border-color: #305bd1; }
+.check-field input[role="switch"]::before {
+  content: "";
+  position: absolute;
+  inset: 2px auto auto 2px;
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 50%;
+  background: white;
+  transition: transform var(--motion-micro) var(--motion-ease);
+}
+.check-field input[role="switch"]:checked::before { transform: translateX(14px); }
+@media (forced-colors: active) {
+  .check-field input[role="switch"] { appearance: auto; }
+  .check-field input[role="switch"]::before { content: none; }
+}
+
+:where(button, .brand, .integration-steps a, .file-area, .card, .metric) {
+  transition: transform var(--motion-micro) var(--motion-ease), opacity var(--motion-micro) var(--motion-ease);
+}
+.integration-steps a { display: inline-block; }
+@media (hover: hover) and (pointer: fine) {
+  :where(button:not(:disabled), .brand, .integration-steps a, .file-area):hover { transform: translateY(-1px); }
+  :where(.charts > .card, .integration-card, .metric:not(button)):hover { transform: translateY(-2px); }
+}
+:is(button:not(:disabled), .brand, .integration-steps a, .file-area):active { transform: scale(.97); }
+
+dialog[open]:not([data-closing]) { animation: panel-in var(--motion-panel) var(--motion-ease); }
+dialog.drawer[open]:not([data-closing]) { animation: drawer-in var(--motion-panel) var(--motion-ease); }
+dialog[open]::backdrop { animation: backdrop-in var(--motion-panel) var(--motion-ease); }
+dialog[open][data-closing]::backdrop { animation: backdrop-out 380ms var(--motion-ease) both; }
+@keyframes panel-in { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+@keyframes drawer-in { from { opacity: 0; transform: translateX(44px); } }
+@keyframes backdrop-in { from { opacity: 0; } }
+@keyframes backdrop-out { to { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  :root { scroll-behavior: auto; }
+  ::view-transition-old(root), ::view-transition-new(root),
+  ::view-transition-old(workspace), ::view-transition-new(workspace) { animation: none; }
+  *, *::before, *::after, dialog[open]::backdrop {
+    animation-duration: 0s !important;
+    transition-duration: 0s !important;
+  }
+  :is(button, .brand, .integration-steps a, .file-area, .card, .metric):is(:hover, :active) { transform: none; }
+}
