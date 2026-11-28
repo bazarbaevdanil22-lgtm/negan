@@ -39,12 +39,6 @@ function updateFormats() {
 }
 updateFormats();
 const filterForm = $("#filters");
-const filterFields = ".filter-select, .search, .check-field";
-const moveFilterIndicator = motion.indicator(filterForm, filterFields, "filter");
-filterForm.addEventListener("focusin", event => {
-  const field = event.target.closest(filterFields);
-  if (field) moveFilterIndicator(field);
-});
 let offset = 0;
 let requestVersion = 0;
 let debounce;

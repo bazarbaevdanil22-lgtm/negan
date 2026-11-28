@@ -235,8 +235,10 @@
   border-radius: 8px;
   max-height: min(250px, 45vh);
   overflow-y: auto;
+  scrollbar-width: none;
   inset-inline-start: var(--popup-offset, 0px);
 }
+.filter-select .preference-popup::-webkit-scrollbar { display: none; }
 #filter-category-options { --filter-popup-width: 224px; }
 @media (max-width: 560px) {
   .site-utility .preference-trigger {
