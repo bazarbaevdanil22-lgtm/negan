@@ -239,6 +239,8 @@
   inset-inline-start: var(--popup-offset, 0px);
 }
 .filter-select .preference-popup::-webkit-scrollbar { display: none; }
+#profile-dialog { scrollbar-width: none; }
+#profile-dialog::-webkit-scrollbar { display: none; }
 #filter-category-options { --filter-popup-width: 224px; }
 @media (max-width: 560px) {
   .site-utility .preference-trigger {
