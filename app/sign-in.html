@@ -2,16 +2,34 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
+  <script src="/static/preferences.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Контур · Вход и регистрация</title>
+  <title>NEGAN · Вход и регистрация</title>
   <link rel="stylesheet" href="/static/auth.css">
-  <link rel="stylesheet" href="/static/motion.css">
-  <script src="/static/motion.js" defer></script>
-  <script src="/static/auth.js?v=6" defer></script>
+  <link rel="stylesheet" href="/static/negan.css?v=9">
+  <link rel="stylesheet" href="/static/motion.css?v=2">
+  <script src="/static/motion.js?v=3" defer></script>
+  <script src="/static/i18n.js?v=6" defer></script>
+  <script src="/static/auth.js?v=12" defer></script>
 </head>
 <body class="auth-page">
+  <header class="auth-preferences">
+    <div class="preference-controls">
+      <div class="preference-control">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a16 16 0 0 1 0 18 16 16 0 0 1 0-18Z"/></svg>
+        <select id="ui-language" aria-label="Язык"><option value="uz">Oʻzbek</option><option value="ru" selected>Русский</option><option value="en">English</option></select>
+      </div>
+      <div class="preference-control">
+        <svg class="theme-symbol" viewBox="0 0 24 24" aria-hidden="true">
+          <g class="theme-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+          <path class="theme-moon" d="M20.5 14A8.7 8.7 0 0 1 10 3.5 8.7 8.7 0 1 0 20.5 14Z"/>
+        </svg>
+        <select id="ui-theme" aria-label="Тема"><option value="light">Светлая</option><option value="dark">Тёмная</option></select>
+      </div>
+    </div>
+  </header>
   <main class="auth-card" aria-labelledby="auth-title">
-    <p class="auth-brand">Контур / Аналитика поддержки</p>
+    <p class="auth-brand">NEGAN / Аналитика поддержки</p>
     <h1 id="auth-title">Вход в аккаунт</h1>
     <div class="auth-modes" role="group" aria-label="Режим формы">
       <button type="button" data-mode="login" aria-pressed="true">Войти</button>

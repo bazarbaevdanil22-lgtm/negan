@@ -22,6 +22,17 @@
 @keyframes page-out { to { opacity: 0; transform: translateY(-10px); } }
 @keyframes page-in { from { opacity: 0; transform: translateY(14px); } }
 
+:root[data-theme-transition]::view-transition-old(root) {
+  animation: theme-fade-out 420ms var(--motion-ease) both;
+  mix-blend-mode: normal;
+  z-index: 1;
+}
+:root[data-theme-transition]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+@keyframes theme-fade-out { to { opacity: 0; } }
+
 nav[data-motion-indicator], .auth-modes[data-motion-indicator] { position: relative; }
 .filters[data-motion-indicator] { position: relative; }
 [data-motion-indicator] > :is(.nav-item, button) { position: relative; z-index: 1; }

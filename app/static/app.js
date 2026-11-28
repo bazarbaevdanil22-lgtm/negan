@@ -28,9 +28,16 @@ const priorityStyle = {"Критический": "red", "Высокий": "orang
 const channels = ["Чат", "Email", "Звонок", "Соцсети"];
 const categories = ["Технический сбой", "Оплата и возвраты", "Качество обслуживания", "Нарушение сроков", "Без жалобы"];
 const pageSize = 8;
-const dateShort = new Intl.DateTimeFormat("ru-RU", {day: "numeric", month: "short", timeZone: "Asia/Tashkent"});
-const dateTime = new Intl.DateTimeFormat("ru-RU", {dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tashkent"});
-const number = new Intl.NumberFormat("ru-RU");
+let dateShort, dateTime, number;
+function updateFormats() {
+  dateShort = new Intl.DateTimeFormat(ui.locale, {day: "numeric", month: "short", timeZone: "Asia/Tashkent"});
+  dateTime = new Intl.DateTimeFormat(ui.locale, {dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tashkent"});
+  number = new Intl.NumberFormat(ui.locale);
+  $("#today").textContent = new Intl.DateTimeFormat(ui.locale, {
+    day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Tashkent",
+  }).format(new Date());
+}
+updateFormats();
 const filterForm = $("#filters");
 const moveFilterIndicator = motion.indicator(filterForm, "select, .search, .check-field", "filter");
 filterForm.addEventListener("focusin", event => {
@@ -43,9 +50,12 @@ let debounce;
 let toastTimer;
 let chartInstances = [];
 let lastSummary;
-const moveNavIndicator = motion.indicator($(".sidebar nav"), "[data-view]", "y");
+let latestSummary;
+const moveNavIndicator = motion.indicator($(".site-navigation nav"), "[data-view]", "x");
 moveNavIndicator($('[data-view="overview"]'));
 let lastAppeals;
+let latestAppeals;
+let latestBots;
 let pendingRefresh;
 let activeView = "overview";
 let botsVersion = 0;
@@ -56,7 +66,7 @@ function safe(value) {
   return container.innerHTML;
 }
 function pill(text, color) {
-  return '<span class="pill ' + color + '">' + safe(text) + '</span>';
+  return '<span class="pill ' + color + '">' + safe(ui.t(text)) + '</span>';
 }
 async function api(path, options) {
   const response = await fetch(path, {cache: "no-store", ...options});
@@ -69,18 +79,19 @@ async function api(path, options) {
 }
 function notify(message) {
   const toast = $("#toast");
-  toast.textContent = message;
+  ui.message(toast, message);
   toast.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {toast.hidden = true;}, 4200);
 }
 function options(select, values) {
-  values.forEach(value => select.add(new Option(value, value)));
+  values.forEach(value => select.add(new Option(ui.t(value), value)));
 }
 function query() {
   return new URLSearchParams([...new FormData(filterForm)].filter(([, value]) => value.trim()));
 }
 function renderSummary(data) {
+  latestSummary = data;
   const snapshot = JSON.stringify(data);
   if (snapshot === lastSummary) return;
   const firstSummary = lastSummary === undefined;
@@ -94,11 +105,11 @@ function renderSummary(data) {
   ];
   $("#metrics").innerHTML = metrics.map(([label, value, caption, symbol, color]) => {
     const content = '<span class="metric-icon ' + color + '">' + icon(symbol)
-      + '</span><b>' + value + '</b><small>' + caption + '</small>';
+      + '</span><b>' + value + '</b><small>' + ui.t(caption) + '</small>';
     return symbol === "warning"
       ? '<button id="critical-metric" class="metric metric-link" type="button"><span class="metric-label">'
-        + label + '</span>' + content + '</button>'
-      : '<article class="metric"><h2>' + label + '</h2>' + content + '</article>';
+        + ui.t(label) + '</span>' + content + '</button>'
+      : '<article class="metric"><h2>' + ui.t(label) + '</h2>' + content + '</article>';
   }).join("");
   if (firstSummary) motion.reveal($$("#metrics .metric"));
   $("#critical-metric").addEventListener("click", () => {
@@ -110,7 +121,7 @@ function renderSummary(data) {
   $("#donut-count").textContent = number.format(data.total);
   const emotions = Object.keys(emotionStyle);
   $("#legend").innerHTML = emotions.map(label => '<li><i style="background:' + emotionStyle[label][1]
-    + '"></i><span>' + label + '</span><b>' + (data.emotions[label] || 0) + '</b></li>').join("");
+    + '"></i><span>' + ui.t(label) + '</span><b>' + (data.emotions[label] || 0) + '</b></li>').join("");
   const categoryLabels = Object.keys(data.categories);
   $("#category-empty").hidden = categoryLabels.length > 0;
   $("#category").hidden = categoryLabels.length === 0;
@@ -126,19 +137,21 @@ function renderSummary(data) {
   }
   chartInstances.forEach(chart => chart.destroy());
   Chart.defaults.font.family = "Inter, system-ui, sans-serif";
-  Chart.defaults.color = "#596980";
+  const dark = document.documentElement.dataset.theme === "dark";
+  Chart.defaults.color = dark ? "#b3c3dc" : "#596980";
+  const gridColor = dark ? "#30415a" : "#ebeff6";
   const common = {responsive: true, maintainAspectRatio: false, animation: false, plugins: {legend: {display: false}}};
   chartInstances = [
     new Chart($("#trend"), {
       type: "line",
       data: {labels: Object.keys(data.days).map(day => dateShort.format(new Date(day + "T12:00:00+05:00"))),
-        datasets: [{label: "Обращения", data: Object.values(data.days), borderColor: "#356aff", backgroundColor: "#346aff15",
+        datasets: [{label: ui.t("Обращения"), data: Object.values(data.days), borderColor: "#356aff", backgroundColor: "#346aff15",
           tension: .3, fill: true, pointRadius: 3, pointBackgroundColor: "#fff", pointBorderWidth: 2}]},
-      options: {...common, scales: {x: {grid: {display: false}}, y: {beginAtZero: true, ticks: {precision: 0}, grid: {color: "#ebeff6"}}}},
+      options: {...common, scales: {x: {grid: {display: false}}, y: {beginAtZero: true, ticks: {precision: 0}, grid: {color: gridColor}}}},
     }),
     new Chart($("#emotion"), {
       type: "doughnut",
-      data: {labels: data.total ? emotions : ["Нет данных"], datasets: [{
+      data: {labels: data.total ? emotions.map(ui.t) : [ui.t("Нет данных")], datasets: [{
         data: data.total ? emotions.map(label => data.emotions[label] || 0) : [1],
         backgroundColor: data.total ? emotions.map(label => emotionStyle[label][1]) : ["#e6edf7"],
         borderWidth: 0,
@@ -148,9 +161,9 @@ function renderSummary(data) {
   ];
   if (categoryLabels.length) chartInstances.push(new Chart($("#category"), {
     type: "bar",
-    data: {labels: categoryLabels, datasets: [{label: "Жалобы", data: Object.values(data.categories),
+    data: {labels: categoryLabels.map(ui.t), datasets: [{label: ui.t("Жалобы"), data: Object.values(data.categories),
       backgroundColor: ["#376bec", "#6490f3", "#8cacfa", "#b0c7fb"], borderRadius: 5, maxBarThickness: 15}]},
-    options: {...common, indexAxis: "y", scales: {x: {beginAtZero: true, ticks: {precision: 0}, grid: {color: "#ebeff6"}},
+    options: {...common, indexAxis: "y", scales: {x: {beginAtZero: true, ticks: {precision: 0}, grid: {color: gridColor}},
       y: {grid: {display: false}, ticks: {autoSkip: false, font: {size: 10}}}}},
   }));
 }
@@ -165,20 +178,25 @@ async function loadAppeals() {
     offset = 0;
     return loadAppeals();
   }
-  const snapshot = JSON.stringify([offset, result]);
+  latestAppeals = {result, offset};
+  renderAppeals(result, offset);
+}
+
+function renderAppeals(result, offset) {
+  const snapshot = JSON.stringify([ui.locale, offset, result]);
   if (snapshot === lastAppeals) return;
   lastAppeals = snapshot;
   const rows = $("#rows");
   rows.innerHTML = result.items.map(item => '<tr><td><span class="preview">' + safe(item.text)
-    + '</span><span class="customer">' + safe(item.customer || "Без имени") + '</span></td><td>' + safe(item.channel)
-    + '</td><td>' + pill(item.emotion, emotionStyle[item.emotion][0]) + '</td><td>' + safe(item.category)
+    + '</span><span class="customer">' + safe(item.customer || ui.t("Без имени")) + '</span></td><td>' + safe(ui.t(item.channel))
+    + '</td><td>' + pill(item.emotion, emotionStyle[item.emotion][0]) + '</td><td>' + safe(ui.t(item.category))
     + '</td><td>' + pill(item.priority, priorityStyle[item.priority]) + '</td><td>' + pill(item.status, statusStyle[item.status])
     + '</td><td>' + dateShort.format(new Date(item.created_at))
-    + '</td><td><button class="icon-button" data-id="' + item.id + '" aria-label="Открыть обращение №' + item.id
-    + '">›</button></td></tr>').join("") || '<tr><td colspan="8" class="empty">Обращения не найдены</td></tr>';
-  $("#journal-count").textContent = "Найдено обращений · " + number.format(result.total);
+    + '</td><td><button class="icon-button" data-id="' + item.id + '" aria-label="' + ui.t("Открыть обращение №") + item.id
+    + '">›</button></td></tr>').join("") || '<tr><td colspan="8" class="empty">' + ui.t("Обращения не найдены") + '</td></tr>';
+  $("#journal-count").textContent = ui.t("Найдено обращений") + " · " + number.format(result.total);
   $("#range").textContent = result.total
-    ? (offset + 1) + "–" + (offset + result.items.length) + " из " + number.format(result.total) : "0 обращений";
+    ? (offset + 1) + "–" + (offset + result.items.length) + " " + ui.t("из") + " " + number.format(result.total) : ui.t("0 обращений");
   $("#prev").disabled = offset === 0;
   $("#next").disabled = offset + pageSize >= result.total;
   $("#export").disabled = result.total === 0;
@@ -219,22 +237,22 @@ let ticketBusy = false;
 let replyRequest;
 
 function ticketError(message = "") {
-  $("#ticket-error").textContent = message;
+  ui.message($("#ticket-error"), message);
   $("#ticket-error").hidden = !message;
 }
 
 function renderTicket(item) {
-  $("#detail-title").textContent = "Обращение №" + item.id;
-  $("#detail-meta").textContent = [item.customer || "Без имени", item.channel,
+  $("#detail-title").textContent = ui.t("Обращение №") + item.id;
+  $("#detail-meta").textContent = [item.customer || ui.t("Без имени"), item.channel,
     dateTime.format(new Date(item.created_at))].join(" · ");
   detailStatus.value = item.status;
   const fields = [
     ["Эмоция", pill(item.emotion, emotionStyle[item.emotion][0])],
-    ["Категория", safe(item.category)],
+    ["Категория", safe(ui.t(item.category))],
     ["Приоритет", pill(item.priority, priorityStyle[item.priority])],
   ];
   $("#detail-body").innerHTML = '<div class="detail-labels">' + fields.map(([label, value]) =>
-    "<div><small>" + label + "</small>" + value + "</div>").join("") + '</div>'
+    "<div><small>" + ui.t(label) + "</small>" + value + "</div>").join("") + '</div>'
     + '<section><h3>Текст обращения</h3><p class="detail-text">' + highlighted(item.text, item.triggers) + '</p></section>';
 }
 
@@ -248,7 +266,7 @@ function renderHistory(messages) {
     const entry = document.createElement("li");
     entry.className = "ticket-message " + message.direction;
     const label = document.createElement("strong");
-    label.textContent = message.direction === "outgoing" ? "Поддержка" : "Клиент";
+    label.textContent = ui.t(message.direction === "outgoing" ? "Поддержка" : "Клиент");
     const time = document.createElement("time");
     time.dateTime = message.created_at;
     time.textContent = dateTime.format(new Date(message.created_at));
@@ -316,7 +334,7 @@ detailStatus.addEventListener("change", () => {
   const status = detailStatus.value;
   ticketAction(async id => {
     await postJSON("/api/tickets/" + id + "/status", {status});
-    $("#ticket-result").textContent = "Статус сохранён.";
+    $("#ticket-result").textContent = ui.t("Статус сохранён.");
     refresh();
   });
 });
@@ -341,7 +359,7 @@ replyForm.addEventListener("submit", event => {
     await postJSON("/api/tickets/" + id + "/reply", replyRequest);
     replyForm.reset();
     replyRequest = undefined;
-    $("#ticket-result").textContent = "Ответ отправлен.";
+    $("#ticket-result").textContent = ui.t("Ответ отправлен.");
     refresh();
   });
 });
@@ -361,19 +379,22 @@ function setView(view) {
   else if (view === activeView) applyView(view);
 }
 
+function localizeView() {
+  const [, title, subtitle] = views[activeView];
+  $("#page-title").textContent = ui.t(title);
+  $("#page-subtitle").textContent = ui.t(subtitle);
+  $("#journal-heading").textContent = ui.t(activeView === "journal" ? "Все обращения" : "Последние обращения");
+}
+
 function applyView(view) {
   const changed = view !== activeView;
   activeView = view;
   const integrations = view === "integrations";
-  const [breadcrumb, title, subtitle] = views[view];
   $("#overview").hidden = view !== "overview";
   $("#journal").hidden = integrations;
   $("#appeal-actions").hidden = integrations;
   $("#integrations").hidden = !integrations;
-  $("#breadcrumb").textContent = breadcrumb;
-  $("#page-title").textContent = title;
-  $("#page-subtitle").textContent = subtitle;
-  $("#journal-heading").textContent = view === "journal" ? "Все обращения" : "Последние обращения";
+  localizeView();
   $$("[data-view]").forEach(button => {
     const active = button.dataset.view === view;
     button.classList.toggle("active", active);
@@ -396,11 +417,11 @@ function bindForm(form, submit) {
     const label = button.innerHTML;
     errorNode.hidden = true;
     button.disabled = true;
-    button.textContent = "Обрабатываем…";
+    button.textContent = ui.t("Обрабатываем…");
     try {
       await submit(new FormData(form));
     } catch (error) {
-      errorNode.textContent = error.message;
+      ui.message(errorNode, error.message);
       errorNode.hidden = false;
     } finally {
       button.disabled = false;
@@ -419,7 +440,7 @@ let loadedAlertSettings = false;
 let loadingAlertSettings = false;
 
 function alertResult(message = "") {
-  $("#alerts-result").textContent = message;
+  ui.message($("#alerts-result"), message);
 }
 
 async function loadAlertSettings() {
@@ -472,16 +493,16 @@ function botRow(bot) {
   identity.textContent = "@" + bot.bot_username;
   const status = document.createElement("span");
   status.className = bot.is_active ? "bot-status bot-active" : "bot-status";
-  status.textContent = bot.is_active ? "Активен • Webhook установлен" : "Отключён";
+  status.textContent = ui.t(bot.is_active ? "Активен • Webhook установлен" : "Отключён");
   const count = document.createElement("span");
   count.className = "bot-count";
-  count.textContent = "Обращений: " + number.format(bot.ticket_count);
+  count.textContent = ui.t("Обращений") + ": " + number.format(bot.ticket_count);
   row.append(identity, status, count);
   if (bot.is_active) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "button secondary";
-    button.textContent = "Отключить";
+    button.textContent = ui.t("Отключить");
     button.setAttribute("aria-label", "Отключить @" + bot.bot_username);
     button.addEventListener("click", async () => {
       button.disabled = true;
@@ -500,15 +521,20 @@ function botRow(bot) {
   return row;
 }
 
+function renderBots(bots) {
+  $("#bots-list").replaceChildren(...bots.map(botRow));
+  $("#bots-status").textContent = bots.length ? "" : ui.t("Подключите первого Telegram-бота с помощью API-токена.");
+}
+
 async function loadBots() {
   const version = ++botsVersion;
   const status = $("#bots-status");
-  if (!$("#bots-list").children.length) status.textContent = "Загружаем ботов…";
+  if (!$("#bots-list").children.length) status.textContent = ui.t("Загружаем ботов…");
   try {
     const bots = await api("/api/bots");
     if (version !== botsVersion) return;
-    $("#bots-list").replaceChildren(...bots.map(botRow));
-    status.textContent = bots.length ? "" : "Подключите первого Telegram-бота с помощью API-токена.";
+    latestBots = bots;
+    renderBots(bots);
   } catch (error) {
     if (version === botsVersion) status.textContent = error.message;
   }
@@ -529,7 +555,6 @@ options(filterForm.elements.channel, ["Telegram", ...channels]);
 options(filterForm.elements.status, Object.keys(statusStyle));
 options(detailStatus, Object.keys(statusStyle));
 options($("#create-form").elements.channel, channels);
-$("#today").textContent = new Intl.DateTimeFormat("ru-RU", {day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Tashkent"}).format(new Date());
 $$("[data-view]").forEach(button => button.addEventListener("click", () => setView(button.dataset.view)));
 $(".brand").addEventListener("click", event => {event.preventDefault(); setView("overview");});
 $$("[data-action]").forEach(button => button.addEventListener("click", () => {
@@ -570,6 +595,25 @@ bindForm($("#import-form"), async data => {
 motion.reveal($$(".charts > .card"));
 motion.reveal($$("#integrations > .card"));
 motion.reveal([$("#journal")]);
+function refreshTheme() {
+  if (latestSummary) {
+    lastSummary = "";
+    renderSummary(latestSummary);
+  }
+}
+document.addEventListener("negan-theme-change", refreshTheme);
+document.addEventListener("negan-language-change", () => {
+  updateFormats();
+  localizeView();
+  for (const select of $$("select", filterForm).concat(detailStatus, $("#create-form").elements.channel)) {
+    for (const option of select.options) {
+      if (option.value) option.textContent = ui.t(option.value);
+    }
+  }
+  refreshTheme();
+  if (latestAppeals) renderAppeals(latestAppeals.result, latestAppeals.offset);
+  if (latestBots) renderBots(latestBots);
+});
 refresh();
 
 setInterval(() => {

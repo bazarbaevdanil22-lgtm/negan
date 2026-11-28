@@ -16,7 +16,7 @@ async function authRequest(path, body) {
 }
 
 function setAuthError(element, message = "") {
-  element.textContent = message;
+  ui.message(element, message);
   element.hidden = !message;
 }
 
@@ -34,6 +34,13 @@ function bindSignIn(form) {
   const moveIndicator = motion.indicator(document.querySelector(".auth-modes"), "[data-mode]", "x");
   moveIndicator(modes[0]);
 
+  function updateFormLabels() {
+    const registering = mode === "register";
+    title.textContent = ui.t(registering ? "Создание аккаунта" : "Вход в аккаунт");
+    submit.textContent = ui.t(registering ? "Зарегистрироваться" : "Войти");
+  }
+  document.addEventListener("negan-language-change", updateFormLabels);
+
   function setBusy(busy) {
     for (const control of [...form.elements, ...modes]) control.disabled = busy;
     nameField.disabled = busy || mode !== "register";
@@ -49,8 +56,7 @@ function bindSignIn(form) {
         const registering = mode === "register";
         nameLabel.hidden = nameField.hidden = nameField.disabled = !registering;
         nameField.required = registering;
-        title.textContent = registering ? "Создание аккаунта" : "Вход в аккаунт";
-        submit.textContent = registering ? "Зарегистрироваться" : "Войти";
+        updateFormLabels();
         password.autocomplete = registering ? "new-password" : "current-password";
         password.value = "";
         for (const option of modes) option.setAttribute("aria-pressed", String(option === button));
@@ -132,15 +138,17 @@ function bindAccount(logout) {
     apiKey.value = "";
     remove.checked = false;
     document.getElementById("analysis-remove-key").hidden = !settings.has_api_key;
-    document.getElementById("analysis-key-hint").textContent = settings.has_api_key
+    document.getElementById("analysis-key-hint").textContent = ui.t(settings.has_api_key
       ? "Ключ сохранён. Оставьте поле пустым, чтобы сохранить ключ для текущего адреса."
-      : "Введите ключ выбранного провайдера. При пустом поле используются настройки сервера.";
+      : "Введите ключ выбранного провайдера. При пустом поле используются настройки сервера.");
   }
 
   function greet(updatedName) {
     displayName = updatedName || "";
-    name.textContent = displayName ? "Здравствуйте, " + displayName + "!" : "Здравствуйте!";
+    name.textContent = displayName ? ui.t("Здравствуйте,") + " " + displayName + "!" : ui.t("Здравствуйте!");
   }
+
+  document.addEventListener("negan-language-change", () => greet(displayName));
 
   authRequest("session").then(session => {
     if (session.login) greet(session.name);
@@ -203,7 +211,7 @@ function bindAccount(logout) {
         remove_api_key: remove.checked,
       });
       showAnalysisSettings(settings);
-      analysisResult.textContent = "Настройки сохранены.";
+      analysisResult.textContent = ui.t("Настройки сохранены.");
     } catch (failure) {
       setAuthError(analysisError, failure.message);
     } finally {

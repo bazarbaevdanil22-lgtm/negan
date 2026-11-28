@@ -4,6 +4,8 @@ const motion = (() => {
   const closing = new WeakSet();
   const swaps = new WeakMap();
   let workspaceTransition;
+  let themeTransition;
+  const pendingCrossfades = [];
 
   function play(element, frames, duration, delay = 0) {
     if (preference.matches || !element.animate) return null;
@@ -37,12 +39,12 @@ const motion = (() => {
     });
   }
 
-  async function swap(element, update, duration = 420) {
+  async function swap(element, update, duration = 420, offset = 12) {
     const previous = swaps.get(element);
     previous?.cancel();
     const exit = play(element, [
       {opacity: 1, transform: "none"},
-      {opacity: .45, transform: "translateY(-4px)"},
+      {opacity: .45, transform: `translateY(${-offset / 3}px)`},
     ], 95);
     if (!exit) {
       update();
@@ -53,7 +55,7 @@ const motion = (() => {
     if (swaps.get(element) !== exit) return;
     update();
     const enter = play(element, [
-      {opacity: .45, transform: "translateY(12px)"},
+      {opacity: .45, transform: `translateY(${offset}px)`},
       {opacity: 1, transform: "none"},
     ], duration - 95);
     if (enter) swaps.set(element, enter);
@@ -64,6 +66,8 @@ const motion = (() => {
     if (preference.matches || !document.startViewTransition || document.visibilityState === "hidden") {
       return swap(element, update, 560);
     }
+    themeTransition?.skipTransition();
+    delete document.documentElement.dataset.themeTransition;
     workspaceTransition?.skipTransition();
     const root = document.documentElement;
     root.dataset.workspaceTransition = "";
@@ -76,6 +80,33 @@ const motion = (() => {
       if (workspaceTransition !== transition) return;
       delete root.dataset.workspaceTransition;
       workspaceTransition = undefined;
+    });
+  }
+
+  function crossfade(update) {
+    pendingCrossfades.push(update);
+    const applyPending = () => {
+      for (const callback of pendingCrossfades.splice(0)) callback();
+    };
+    if (preference.matches || document.visibilityState === "hidden") {
+      applyPending();
+      return;
+    }
+    if (!document.startViewTransition) return swap(document.body, applyPending, 380, 0);
+    workspaceTransition?.skipTransition();
+    themeTransition?.skipTransition();
+    const root = document.documentElement;
+    delete root.dataset.workspaceTransition;
+    root.dataset.themeTransition = "";
+    const transition = document.startViewTransition(() => {
+      if (themeTransition === transition) applyPending();
+    });
+    themeTransition = transition;
+    transition.ready.catch(() => {});
+    transition.finished.catch(() => {}).finally(() => {
+      if (themeTransition !== transition) return;
+      delete root.dataset.themeTransition;
+      themeTransition = undefined;
     });
   }
 
@@ -137,5 +168,5 @@ const motion = (() => {
     });
   }
 
-  return {close, swap, workspace, indicator, reveal};
+  return {close, swap, workspace, crossfade, indicator, reveal};
 })();
