@@ -8,6 +8,37 @@ const interfaceText = `
 Журнал обращений|Murojaatlar jurnali|Ticket log
 Импорт данных|Maʼlumotlarni import qilish|Import data
 Интеграции|Integratsiyalar|Integrations
+Почта|Pochta|Mail
+Эмоции, жалобы и динамика обращений из Telegram и Email.|Telegram va Email murojaatlarining hissiyotlari, shikoyatlari va dinamikasi.|Emotions, complaints, and ticket trends from Telegram and email.
+Поиск и фильтрация обращений из Telegram и Email.|Telegram va Email murojaatlarini qidirish va filtrlash.|Search and filter Telegram and email tickets.
+Подключите ящики, чтобы анализировать входящие письма.|Kiruvchi xatlarni tahlil qilish uchun pochta qutilarini ulang.|Connect mailboxes to analyze incoming email.
+Источник обращений|Murojaat manbasi|Ticket source
+Все источники|Barcha manbalar|All sources
+Telegram-боты|Telegram botlari|Telegram bots
+Подключить почту|Pochtani ulash|Connect email
+Подключение по IMAP с паролем приложения.|Ilova paroli orqali IMAP ulanishi.|Connect over IMAP with an app password.
+Адрес почты|Pochta manzili|Email address
+IMAP-сервер|IMAP serveri|IMAP server
+Порт|Port|Port
+Пароль приложения|Ilova paroli|App password
+Автопроверка писем|Xatlarni avtomatik tekshirish|Check email automatically
+Входящие письма могут отправляться провайдеру анализа, выбранному в профиле.|Kiruvchi xatlar profilda tanlangan tahlil provayderiga yuborilishi mumkin.|Incoming emails may be sent to the analysis provider selected in your profile.
+Подключённые ящики|Ulangan pochta qutilari|Connected mailboxes
+Синхронизация…|Sinxronlanmoqda…|Syncing…
+Ошибка|Xato|Error
+Активен|Faol|Active
+Последняя проверка|Oxirgi tekshiruv|Last checked
+Синхронизировать сейчас|Hozir sinxronlash|Sync now
+Загрузка почтовых ящиков…|Pochta qutilari yuklanmoqda…|Loading mailboxes…
+Подключите первый почтовый ящик.|Birinchi pochta qutingizni ulang.|Connect your first mailbox.
+Выберите разрешённый IMAP-сервер и порт 993.|Ruxsat etilgan IMAP serverini va 993-portni tanlang.|Choose an allowed IMAP server and port 993.
+Проверьте адрес почты и пароль приложения.|Pochta manzili va ilova parolini tekshiring.|Check your email address and app password.
+На сервере не настроено шифрование почтовых паролей.|Serverda pochta parollarini shifrlash sozlanmagan.|Mailbox password encryption is unavailable on the server.
+IMAP отклонил вход. Проверьте пароль приложения и доступ к IMAP.|IMAP kirishni rad etdi. Ilova paroli va IMAP ruxsatini tekshiring.|IMAP rejected the login. Check the app password and IMAP access.
+Не удалось подключиться к IMAP-серверу.|IMAP serveriga ulanib boʻlmadi.|Could not connect to the IMAP server.
+Почтовый ящик не найден.|Pochta qutisi topilmadi.|Mailbox not found.
+Синхронизация не удалась. Проверьте доступ к IMAP и пароль приложения.|Sinxronlash amalga oshmadi. IMAP ruxsati va ilova parolini tekshiring.|Sync failed. Check IMAP access and the app password.
+Не удалось обработать входящие письма.|Kiruvchi xatlarni qayta ishlab boʻlmadi.|Could not process incoming email.
 Профиль|Profil|Profile
 Выйти|Chiqish|Sign out
 Здравствуйте!|Salom!|Hello!

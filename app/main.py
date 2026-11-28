@@ -1,3 +1,4 @@
+import asyncio
 import csv
 import io
 from contextlib import asynccontextmanager
@@ -10,9 +11,9 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import analysis_profile, auth, db, google_oauth, telegram, tickets
+from . import analysis_profile, auth, db, google_oauth, mailboxes, telegram, tickets
 from .imports import MAX_BYTES, parse_file
-from .models import Appeal, AppealInput, Category, Channel, Emotion, Priority, TicketStatus
+from .models import Appeal, AppealInput, Category, Channel, Emotion, Priority, Source, TicketStatus
 from .nlp import local_analysis
 
 STATIC = Path(__file__).parent / "static"
@@ -24,7 +25,14 @@ async def lifespan(app: FastAPI):
     telegram.initialize()
     db.initialize()
     google_oauth.initialize()
-    yield
+    mailboxes.initialize()
+    stopping = asyncio.Event()
+    worker = asyncio.create_task(mailboxes.worker(stopping))
+    try:
+        yield
+    finally:
+        stopping.set()
+        await worker
 
 
 app = FastAPI(title="Система анализа обращений", lifespan=lifespan)
@@ -33,6 +41,7 @@ app.include_router(auth.router)
 app.include_router(telegram.bots_router)
 app.include_router(telegram.webhook_router)
 app.include_router(tickets.router)
+app.include_router(mailboxes.router)
 workspace = APIRouter(prefix="/api", dependencies=[Depends(auth.require_login)])
 CurrentUser = Annotated[int, Depends(auth.require_login)]
 
@@ -51,6 +60,7 @@ class Filters(BaseModel):
     category: Category | None = None
     priority: Priority | None = None
     channel: Channel | None = None
+    source: Source | None = None
     status: TicketStatus | None = None
     unresolved: bool = False
 
@@ -72,8 +82,8 @@ def home(session: auth.SessionCookie = None):
 
 
 @workspace.get("/dashboard")
-def dashboard(user_id: CurrentUser):
-    return db.dashboard(user_id)
+def dashboard(user_id: CurrentUser, source: Source | None = None):
+    return db.dashboard(user_id, source)
 
 
 @workspace.get("/appeals")
@@ -118,7 +128,8 @@ def export_appeals(filters: Annotated[Filters, Query()], user_id: CurrentUser):
     output = io.StringIO(newline="")
     writer = csv.writer(output, delimiter=";")
     writer.writerow(["ID", "Дата", "Имя", "Канал", "Текст", "Тональность", "Эмоция", "Оценка (%)",
-                     "Жалоба", "Категория", "Приоритет", "Статус", "Триггеры", "Черновик ответа"])
+                     "Жалоба", "Категория", "Приоритет", "Статус", "Триггеры", "Черновик ответа",
+                     "Тема письма", "Email отправителя"])
 
     def safe(value):
         if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@")):
@@ -130,6 +141,7 @@ def export_appeals(filters: Annotated[Filters, Query()], user_id: CurrentUser):
             item.id, item.created_at.isoformat(), item.customer, item.channel, item.text, item.sentiment,
             item.emotion, item.probability, "Да" if item.complaint else "Нет", item.category,
             item.priority, item.status, ", ".join(item.triggers), item.draft,
+            item.email_subject or "", item.email_sender or "",
         ]))
     return Response(output.getvalue().encode("utf-8-sig"), media_type="text/csv",
                     headers={"Content-Disposition": 'attachment; filename="appeals.csv"'})

@@ -3,6 +3,7 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const iconPaths = {
   profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2"/>',
   telegram: '<path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>',
   logo: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
   dashboard: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
   list: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h6"/>',
@@ -39,6 +40,8 @@ function updateFormats() {
 }
 updateFormats();
 const filterForm = $("#filters");
+const dashboardSource = $("#dashboard-source");
+let dashboardVersion = 0;
 let offset = 0;
 let requestVersion = 0;
 let debounce;
@@ -109,6 +112,9 @@ function renderSummary(data) {
   if (firstSummary) motion.reveal($$("#metrics .metric"));
   $("#critical-metric").addEventListener("click", () => {
     filterForm.reset();
+    if (dashboardSource.value) {
+      filterForm.elements.channel.value = dashboardSource.value === "email" ? "Email" : "Telegram";
+    }
     filterForm.elements.priority.value = "Критический";
     filterForm.elements.unresolved.checked = true;
     setView("journal");
@@ -182,8 +188,9 @@ function renderAppeals(result, offset) {
   if (snapshot === lastAppeals) return;
   lastAppeals = snapshot;
   const rows = $("#rows");
-  rows.innerHTML = result.items.map(item => '<tr><td><span class="preview">' + safe(item.text)
-    + '</span><span class="customer">' + safe(item.customer || ui.t("Без имени")) + '</span></td><td>' + safe(ui.t(item.channel))
+  rows.innerHTML = result.items.map(item => '<tr><td><span class="preview">' + safe(item.email_subject || item.text)
+    + '</span><span class="customer">' + safe(item.customer || ui.t("Без имени")) + '</span></td><td>'
+    + (item.channel === "Email" ? '<span class="email-channel">' + icon("mail") + 'Email</span>' : safe(ui.t(item.channel)))
     + '</td><td>' + pill(item.emotion, emotionStyle[item.emotion][0]) + '</td><td>' + safe(ui.t(item.category))
     + '</td><td>' + pill(item.priority, priorityStyle[item.priority]) + '</td><td>' + pill(item.status, statusStyle[item.status])
     + '</td><td>' + dateShort.format(new Date(item.created_at))
@@ -201,9 +208,16 @@ function renderAppeals(result, offset) {
     row.addEventListener("click", () => showDetail(result.items[index]));
   });
 }
+async function loadDashboard() {
+  const version = ++dashboardVersion;
+  const source = dashboardSource.value;
+  const data = await api("/api/dashboard" + (source ? "?source=" + source : ""));
+  if (version === dashboardVersion) renderSummary(data);
+}
+
 function refresh(reportErrors = true) {
   if (pendingRefresh) return pendingRefresh;
-  pendingRefresh = Promise.allSettled([loadAppeals(), api("/api/dashboard").then(renderSummary)]).then(results => {
+  pendingRefresh = Promise.allSettled([loadAppeals(), loadDashboard()]).then(results => {
     if (reportErrors && results.some(result => result.status === "rejected")) {
       notify("Не удалось обновить данные. Проверьте, работает ли сервер.");
     }
@@ -238,8 +252,8 @@ function ticketError(message = "") {
 
 function renderTicket(item) {
   $("#detail-title").textContent = ui.t("Обращение №") + item.id;
-  $("#detail-meta").textContent = [item.customer || ui.t("Без имени"), item.channel,
-    dateTime.format(new Date(item.created_at))].join(" · ");
+  $("#detail-meta").textContent = [item.customer || ui.t("Без имени"), item.email_sender, item.channel,
+    dateTime.format(new Date(item.created_at))].filter(Boolean).join(" · ");
   detailStatus.value = item.status;
   const fields = [
     ["Эмоция", pill(item.emotion, emotionStyle[item.emotion][0])],
@@ -248,7 +262,8 @@ function renderTicket(item) {
   ];
   $("#detail-body").innerHTML = '<div class="detail-labels">' + fields.map(([label, value]) =>
     "<div><small>" + ui.t(label) + "</small>" + value + "</div>").join("") + '</div>'
-    + '<section><h3>Текст обращения</h3><p class="detail-text">' + highlighted(item.text, item.triggers) + '</p></section>';
+    + '<section><h3>' + safe(item.email_subject || ui.t("Текст обращения"))
+    + '</h3><p class="detail-text">' + highlighted(item.text, item.triggers) + '</p></section>';
 }
 
 function renderHistory(messages) {
@@ -360,9 +375,10 @@ replyForm.addEventListener("submit", event => {
 });
 
 const views = {
-  overview: ["Обзор", "Обзор обращений", "Эмоции, жалобы и динамика обращений из ваших Telegram-ботов."],
-  journal: ["Журнал обращений", "Журнал обращений", "Поиск и фильтрация сообщений из ваших Telegram-ботов."],
+  overview: ["Обзор", "Обзор обращений", "Эмоции, жалобы и динамика обращений из Telegram и Email."],
+  journal: ["Журнал обращений", "Журнал обращений", "Поиск и фильтрация обращений из Telegram и Email."],
   integrations: ["Интеграции", "Интеграции", "Подключите Telegram-ботов, чтобы собирать обращения."],
+  mail: ["Почта", "Почта", "Подключите ящики, чтобы анализировать входящие письма."],
 };
 
 let requestedView = activeView;
@@ -385,10 +401,12 @@ function applyView(view) {
   const changed = view !== activeView;
   activeView = view;
   const integrations = view === "integrations";
+  const mail = view === "mail";
   $("#overview").hidden = view !== "overview";
-  $("#journal").hidden = integrations;
-  $("#appeal-actions").hidden = integrations;
+  $("#journal").hidden = integrations || mail;
+  $("#appeal-actions").hidden = integrations || mail;
   $("#integrations").hidden = !integrations;
+  $("#mail").hidden = !mail;
   localizeView();
   $$("[data-view]").forEach(button => {
     const active = button.dataset.view === view;
@@ -400,6 +418,7 @@ function applyView(view) {
     else button.removeAttribute("aria-current");
   });
   if (integrations) {loadBots(); loadAlertSettings();}
+  else if (mail) loadMailboxes();
   else refresh();
   if (view === "overview") requestAnimationFrame(() => chartInstances.forEach(chart => chart.resize()));
   if (changed) window.scrollTo({top: 0, behavior: "instant"});
@@ -428,6 +447,102 @@ function bindForm(form, submit) {
 function postJSON(path, data, method = "POST") {
   return api(path, {method, headers: {"Content-Type": "application/json"}, body: JSON.stringify(data)});
 }
+
+const mailList = $("#mailboxes");
+const mailFeedback = $("#mail-feedback");
+const mailPath = "/api/mailboxes";
+let mailboxes;
+let mailSnapshot;
+let mailRequest;
+let mailUpdating = false;
+
+function renderMailboxes() {
+  if (!mailboxes) return;
+  const snapshot = JSON.stringify([ui.locale, mailboxes]);
+  if (snapshot === mailSnapshot) return;
+  mailSnapshot = snapshot;
+  const focused = mailList.contains(document.activeElement) ? document.activeElement : null;
+  const focusId = focused?.closest("[data-mailbox]")?.dataset.mailbox;
+  const focusAction = focused?.dataset.mailAction;
+  mailList.innerHTML = mailboxes.map(box => {
+    const status = box.pending ? "Синхронизация…" : box.error ? "Ошибка" : "Активен";
+    return '<li class="mailbox" data-mailbox="' + box.id + '"><strong>' + safe(box.address) + '</strong>'
+      + '<p>' + safe(box.host) + ' · ' + pill(status, box.error ? "red" : box.pending ? "blue" : "green") + '</p>'
+      + (box.error ? '<p class="form-error">' + safe(ui.t(box.error)) + '</p>' : "")
+      + (box.last_sync ? '<p>' + ui.t("Последняя проверка") + ' · ' + dateTime.format(new Date(box.last_sync)) + '</p>' : "")
+      + '<div class="mailbox-actions"><button class="button secondary" data-mail-action="sync"'
+      + (box.pending ? " disabled" : "") + '>' + ui.t("Синхронизировать сейчас") + '</button>'
+      + '<button class="button quiet" data-mail-action="disconnect">' + ui.t("Отключить") + '</button></div>'
+      + '<label class="check-field"><input type="checkbox" role="switch" data-mail-action="automatic"'
+      + (box.automatic ? " checked" : "") + '> ' + ui.t("Автопроверка писем") + '</label></li>';
+  }).join("");
+  if (focusId && focusAction) {
+    $("[data-mailbox='" + focusId + "'] [data-mail-action='" + focusAction + "']", mailList)?.focus({preventScroll: true});
+  }
+}
+
+function loadMailboxes() {
+  if (mailRequest) return mailRequest;
+  if (!mailboxes) ui.message(mailFeedback, "Загрузка почтовых ящиков…");
+  $("#mail-spinner").hidden = Boolean(mailboxes);
+  mailList.setAttribute("aria-busy", "true");
+  mailRequest = api(mailPath).then(result => {
+    mailboxes = result;
+    renderMailboxes();
+    ui.message(mailFeedback, result.length ? "" : "Подключите первый почтовый ящик.");
+  }).catch(error => ui.message(mailFeedback, error.message)).finally(() => {
+    $("#mail-spinner").hidden = true;
+    mailList.setAttribute("aria-busy", "false");
+    mailRequest = undefined;
+  });
+  return mailRequest;
+}
+
+const mailForm = $("#mail-connect");
+bindForm(mailForm, async data => {
+  const host = String(data.get("host")).trim().toLowerCase();
+  const password = String(data.get("password"));
+  await postJSON(mailPath, {
+    address: data.get("address"), host, port: Number(data.get("port")),
+    password: host === "imap.gmail.com" ? password.replaceAll(" ", "") : password,
+    automatic: data.has("automatic"),
+  });
+  mailForm.reset();
+  await mailRequest;
+  await loadMailboxes();
+});
+
+async function updateMailbox(control) {
+  const {mailAction} = control.dataset;
+  const path = mailPath + "/" + control.closest("[data-mailbox]").dataset.mailbox;
+  if (mailUpdating) {
+    if (mailAction === "automatic") control.checked = !control.checked;
+    return;
+  }
+  mailUpdating = true;
+  control.disabled = true;
+  try {
+    if (mailAction === "sync") await postJSON(path + "/sync", {});
+    else if (mailAction === "automatic") await postJSON(path, {automatic: control.checked}, "PATCH");
+    else await api(path, {method: "DELETE"});
+    await mailRequest;
+    await loadMailboxes();
+  } catch (error) {
+    if (mailAction === "automatic") control.checked = !control.checked;
+    ui.message(mailFeedback, error.message);
+  } finally {
+    control.disabled = false;
+    mailUpdating = false;
+  }
+}
+
+mailList.addEventListener("click", event => {
+  const control = event.target.closest("button[data-mail-action]");
+  if (control) updateMailbox(control);
+});
+mailList.addEventListener("change", event => {
+  if (event.target.matches("input[data-mail-action]")) updateMailbox(event.target);
+});
 
 const alertsForm = $("#alerts-form");
 const alertTest = $("#alert-test");
@@ -608,12 +723,17 @@ document.addEventListener("negan-language-change", () => {
   refreshTheme();
   if (latestAppeals) renderAppeals(latestAppeals.result, latestAppeals.offset);
   if (latestBots) renderBots(latestBots);
+  renderMailboxes();
 });
 for (const select of $$(".filter-select select", filterForm)) ui.enhanceSelect(select);
+ui.enhanceSelect(dashboardSource);
+dashboardSource.addEventListener("change", () => loadDashboard().catch(error => notify(error.message)));
 refresh();
 
 setInterval(() => {
   if (document.hidden) return;
-  if (activeView !== "integrations") refresh(false);
+  if (activeView === "mail") {
+    if (!mailUpdating) loadMailboxes();
+  } else if (activeView !== "integrations") refresh(false);
   if (!ticketBusy && openTicket !== undefined) loadTicket(false);
 }, 7000);

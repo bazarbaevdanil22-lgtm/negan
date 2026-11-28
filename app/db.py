@@ -30,11 +30,13 @@ def insert(connection, appeal, analysis, created_at, demo=False, *,
     payload = analysis.model_dump(exclude={"emotion", "category", "priority", "complaint", "sentiment"})
     cursor = connection.execute("""
         INSERT INTO appeals (text, channel, customer, created_at, demo, emotion, category,
-                             priority, complaint, sentiment, analysis, user_id, bot_id, client_chat_id)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                             priority, complaint, sentiment, analysis, user_id, bot_id, client_chat_id,
+                             email_subject, email_sender)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (appeal["text"], appeal["channel"], appeal["customer"], created_at, demo,
           analysis.emotion, analysis.category, analysis.priority, analysis.complaint, analysis.sentiment,
-          json.dumps(payload, ensure_ascii=False), user_id, bot_id, client_chat_id))
+          json.dumps(payload, ensure_ascii=False), user_id, bot_id, client_chat_id,
+          appeal.get("email_subject"), appeal.get("email_sender")))
     return Appeal(
         **appeal, **analysis.model_dump(), id=cursor.lastrowid, created_at=created_at, demo=demo,
     )
@@ -56,6 +58,8 @@ def initialize():
             ("user_id", "INTEGER REFERENCES auth_users(id)"),
             ("bot_id", "INTEGER REFERENCES telegram_bots(id)"),
             ("client_chat_id", "INTEGER"),
+            ("email_subject", "TEXT"),
+            ("email_sender", "TEXT"),
             ("status", "TEXT NOT NULL DEFAULT 'Новое' CHECK(status IN ('Новое','В работе','Решено'))"),
         ):
             if column not in columns:
@@ -67,6 +71,10 @@ def initialize():
         connection.execute("""
             CREATE INDEX IF NOT EXISTS appeals_telegram_bot
             ON appeals(bot_id, user_id) WHERE bot_id IS NOT NULL
+        """)
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS appeals_email_owner
+            ON appeals(user_id, created_at DESC, id DESC) WHERE email_subject IS NOT NULL
         """)
         connection.execute("""
             CREATE TABLE IF NOT EXISTS ticket_messages (
@@ -102,8 +110,15 @@ def as_appeal(row):
     return Appeal.model_validate(data)
 
 
+SOURCE_CONDITIONS = {
+    None: "(bot_id IS NOT NULL OR email_subject IS NOT NULL)",
+    "email": "email_subject IS NOT NULL",
+    "telegram": "bot_id IS NOT NULL",
+}
+
+
 def select(user_id, filters, *, limit=None, offset=0):
-    conditions = ["user_id = ?", "bot_id IS NOT NULL"]
+    conditions = ["user_id = ?", SOURCE_CONDITIONS[filters.source]]
     values = [user_id]
     for field in ("emotion", "category", "priority", "channel", "status"):
         if value := getattr(filters, field):
@@ -112,8 +127,8 @@ def select(user_id, filters, *, limit=None, offset=0):
     if filters.unresolved:
         conditions.append("status != 'Решено'")
     if query := filters.q.strip().casefold():
-        conditions.append("instr(casefold(text), ?) > 0")
-        values.append(query)
+        conditions.append("(instr(casefold(text), ?) > 0 OR instr(casefold(coalesce(email_subject, '')), ?) > 0)")
+        values.extend((query, query))
     where = " WHERE " + " AND ".join(conditions)
     with connect() as connection:
         connection.create_function("casefold", 1, str.casefold)
@@ -128,26 +143,27 @@ def select(user_id, filters, *, limit=None, offset=0):
         return [as_appeal(row) for row in rows], total
 
 
-def dashboard(user_id):
+def dashboard(user_id, source=None):
+    where = "user_id = ? AND " + SOURCE_CONDITIONS[source]
     with connect() as connection:
         connection.execute("BEGIN")
-        total, complaints, critical, positive = connection.execute("""
+        total, complaints, critical, positive = connection.execute(f"""
             SELECT COUNT(*), SUM(complaint), SUM(priority = 'Критический' AND status != 'Решено'), SUM(sentiment = 'Позитив')
-            FROM appeals WHERE user_id = ? AND bot_id IS NOT NULL
+            FROM appeals WHERE {where}
         """, (user_id,)).fetchone()
-        emotions = dict(connection.execute("""
+        emotions = dict(connection.execute(f"""
             SELECT emotion, COUNT(*) FROM appeals
-            WHERE user_id = ? AND bot_id IS NOT NULL GROUP BY emotion
+            WHERE {where} GROUP BY emotion
         """, (user_id,)).fetchall())
-        categories = dict(connection.execute("""
-            SELECT category, COUNT(*) AS count FROM appeals WHERE user_id = ? AND bot_id IS NOT NULL AND complaint = 1
+        categories = dict(connection.execute(f"""
+            SELECT category, COUNT(*) AS count FROM appeals WHERE {where} AND complaint = 1
             GROUP BY category ORDER BY count DESC, category
         """, (user_id,)).fetchall())
         today = datetime.now(LOCAL_TZ).date()
         days = {(today - timedelta(days=i)).isoformat(): 0 for i in range(6, -1, -1)}
-        days.update(dict(connection.execute("""
+        days.update(dict(connection.execute(f"""
             SELECT substr(created_at, 1, 10) AS day, COUNT(*) FROM appeals
-            WHERE user_id = ? AND bot_id IS NOT NULL AND created_at >= ? AND created_at < ? GROUP BY day
+            WHERE {where} AND created_at >= ? AND created_at < ? GROUP BY day
         """, (user_id, next(iter(days)), (today + timedelta(days=1)).isoformat())).fetchall()))
     return {
         "total": total, "complaint_rate": round(100 * complaints / total, 1) if total else None,

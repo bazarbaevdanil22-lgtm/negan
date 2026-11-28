@@ -4,6 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 Channel = Literal["Чат", "Email", "Звонок", "Соцсети", "Telegram"]
+Source = Literal["telegram", "email"]
 Emotion = Literal["Гнев", "Раздражение", "Тревога/Страх", "Разочарование", "Удовлетворение", "Нейтральность"]
 Category = Literal["Технический сбой", "Оплата и возвраты", "Качество обслуживания", "Нарушение сроков", "Без жалобы"]
 TicketStatus = Literal["Новое", "В работе", "Решено"]
@@ -39,3 +40,5 @@ class Appeal(AppealInput, Analysis):
     created_at: datetime
     demo: bool
     status: TicketStatus = "Новое"
+    email_subject: str | None = None
+    email_sender: str | None = None
