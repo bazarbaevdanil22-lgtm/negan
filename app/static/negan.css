@@ -81,6 +81,7 @@
 .site-navigation .nav-item:hover { background: var(--negan-soft); }
 .site-navigation .nav-item.active [data-icon] { color: inherit; }
 .site-navigation nav[data-motion-indicator="x"] > .motion-indicator {
+  border-radius: 8px;
   background: var(--negan-soft);
   box-shadow: none;
 }

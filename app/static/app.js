@@ -49,7 +49,7 @@ let toastTimer;
 let chartInstances = [];
 let lastSummary;
 let latestSummary;
-const moveNavIndicator = motion.indicator($(".site-navigation nav"), "[data-view]", "x");
+const moveNavIndicator = motion.indicator($(".site-navigation nav"), "[data-view]", "x", {fixedCorners: true});
 moveNavIndicator($('[data-view="overview"]'));
 let lastAppeals;
 let latestAppeals;

@@ -110,7 +110,7 @@ const motion = (() => {
     });
   }
 
-  function indicator(container, selector, axis) {
+  function indicator(container, selector, axis, {fixedCorners = false} = {}) {
     const marker = document.createElement("span");
     marker.className = "motion-indicator";
     marker.setAttribute("aria-hidden", "true");
@@ -125,9 +125,13 @@ const motion = (() => {
       const start = horizontal ? active.offsetLeft : active.offsetTop;
       const size = horizontal ? active.offsetWidth : active.offsetHeight;
       if (!size) return;
+      if (fixedCorners) {
+        const width = size + "px";
+        if (marker.style.width !== width) marker.style.width = width;
+      }
       const transform = axis === "filter"
         ? `translate(${start}px, ${active.offsetTop + active.offsetHeight - 2}px) scaleX(${size / 100})`
-        : horizontal ? `translateX(${start}px) scaleX(${size / 100})`
+        : horizontal ? `translateX(${start}px) scaleX(${fixedCorners ? 1 : size / 100})`
         : `translateY(${start}px) scaleY(${size / 40})`;
       if (marker.style.transform !== transform) marker.style.transform = transform;
       if (!positioned) {
