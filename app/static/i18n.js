@@ -304,7 +304,7 @@ const ui = (() => {
       animation = undefined;
       if (opening) {
         popup.hidden = false;
-        if (select.id === "filter-emotion") {
+        if (container.classList.contains("filter-select")) {
           const viewportRight = root.clientWidth - 8;
           const right = container.getBoundingClientRect().left + popup.offsetWidth;
           popup.style.setProperty("--popup-offset", Math.min(0, viewportRight - right) + "px");
