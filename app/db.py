@@ -31,12 +31,13 @@ def insert(connection, appeal, analysis, created_at, demo=False, *,
     cursor = connection.execute("""
         INSERT INTO appeals (text, channel, customer, created_at, demo, emotion, category,
                              priority, complaint, sentiment, analysis, user_id, bot_id, client_chat_id,
-                             email_subject, email_sender)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                             email_subject, email_sender, mailbox_id, email_message_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (appeal["text"], appeal["channel"], appeal["customer"], created_at, demo,
           analysis.emotion, analysis.category, analysis.priority, analysis.complaint, analysis.sentiment,
           json.dumps(payload, ensure_ascii=False), user_id, bot_id, client_chat_id,
-          appeal.get("email_subject"), appeal.get("email_sender")))
+          appeal.get("email_subject"), appeal.get("email_sender"), appeal.get("mailbox_id"),
+          appeal.get("email_message_id")))
     return Appeal(
         **appeal, **analysis.model_dump(), id=cursor.lastrowid, created_at=created_at, demo=demo,
     )
@@ -60,6 +61,8 @@ def initialize():
             ("client_chat_id", "INTEGER"),
             ("email_subject", "TEXT"),
             ("email_sender", "TEXT"),
+            ("mailbox_id", "INTEGER"),
+            ("email_message_id", "TEXT"),
             ("status", "TEXT NOT NULL DEFAULT 'Новое' CHECK(status IN ('Новое','В работе','Решено'))"),
         ):
             if column not in columns:

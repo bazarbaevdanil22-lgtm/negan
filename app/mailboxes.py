@@ -214,7 +214,8 @@ def parse_message(raw):
     except (ValueError, TypeError, OverflowError):
         date = datetime.now(db.LOCAL_TZ)
     return dict(text=text or subject, email_subject=subject, email_sender=sender[:254],
-                customer=(name or sender)[:120], channel="Email"), date.isoformat()
+                customer=(name or sender)[:120], channel="Email",
+                email_message_id=str(message.get("Message-ID", ""))[:254]), date.isoformat()
 
 
 def imap_result(result):
@@ -281,7 +282,8 @@ def save_progress(mailbox, epoch, uid, digest=None, appeal=None, analysis=None, 
             receipt = connection.execute("INSERT OR IGNORE INTO mailbox_receipts VALUES (?, ?)",
                                          (mailbox["id"], digest)).rowcount
             if receipt:
-                db.insert(connection, appeal, analysis, date, user_id=mailbox["user_id"])
+                db.insert(connection, {**appeal, "mailbox_id": mailbox["id"]},
+                          analysis, date, user_id=mailbox["user_id"])
     return bool(changed)
 
 

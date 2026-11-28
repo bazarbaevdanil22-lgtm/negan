@@ -41,6 +41,10 @@ function updateFormats() {
 updateFormats();
 const filterForm = $("#filters");
 const dashboardSource = $("#dashboard-source");
+const insightsPeriod = $("#insights-period");
+const insightsRefresh = $("#insights-refresh");
+let insightsRequest = 0;
+let latestInsights;
 let dashboardVersion = 0;
 let offset = 0;
 let requestVersion = 0;
@@ -224,6 +228,68 @@ function refresh(reportErrors = true) {
   }).finally(() => {pendingRefresh = undefined;});
   return pendingRefresh;
 }
+
+function renderInsights(data) {
+  $("#insights-points").replaceChildren(...data.points.map(point => {
+    const item = document.createElement("li");
+    item.textContent = point;
+    return item;
+  }));
+  const message = {
+    empty: "За этот период обращений нет.",
+    unconfigured: "Локальная сводка. AI-провайдер можно подключить в профиле.",
+    fallback: "AI-провайдер недоступен. Показана локальная сводка.",
+  }[data.engine] || "";
+  ui.message($("#insights-status"), message);
+  $("#topics-status").textContent = data.topics.length
+    ? (data.sample < data.total ? ui.t("Проанализировано обращений") + " · " + number.format(data.sample) : "")
+    : ui.t("Повторяющиеся темы пока не найдены.");
+  $("#topics-list").replaceChildren(...data.topics.map(topic => {
+    const button = document.createElement("button");
+    const detail = document.createElement("span");
+    const style = {"Негатив": "negative", "Позитив": "positive"}[topic.sentiment] || "neutral";
+    button.type = "button";
+    button.className = "button secondary topic-" + style;
+    detail.className = "topic-emotion";
+    detail.textContent = number.format(topic.count) + " · " + ui.t(topic.emotion);
+    button.append(topic.term, detail);
+    button.addEventListener("click", () => {
+      filterForm.reset();
+      filterForm.elements.q.value = topic.term;
+      const source = dashboardSource.value;
+      if (source) filterForm.elements.channel.value = source === "email" ? "Email" : "Telegram";
+      setView("journal");
+    });
+    return button;
+  }));
+}
+
+async function loadInsights() {
+  const request = ++insightsRequest;
+  const query = new URLSearchParams({days: insightsPeriod.value});
+  if (dashboardSource.value) query.set("source", dashboardSource.value);
+  $("#insights-body").setAttribute("aria-busy", "true");
+  insightsRefresh.disabled = true;
+  ui.message($("#insights-status"), "Готовим сводку…");
+  $("#insights-points").replaceChildren();
+  $("#topics-list").replaceChildren();
+  $("#topics-status").textContent = "";
+  latestInsights = undefined;
+  try {
+    const data = await api("/api/insights?" + query);
+    if (request === insightsRequest) {
+      latestInsights = data;
+      renderInsights(data);
+    }
+  } catch (error) {
+    if (request === insightsRequest) ui.message($("#insights-status"), error.message);
+  } finally {
+    if (request === insightsRequest) {
+      $("#insights-body").setAttribute("aria-busy", "false");
+      insightsRefresh.disabled = false;
+    }
+  }
+}
 function search() {
   clearTimeout(debounce);
   offset = 0;
@@ -239,11 +305,13 @@ function highlighted(text, phrases) {
 }
 const drawer = $("#detail-dialog");
 const replyForm = $("#ticket-reply");
+const replyTone = $("#reply-tone");
 const detailStatus = $("#detail-status");
 let openTicket;
 let detailVersion = 0;
 let ticketBusy = false;
 let replyRequest;
+let ticketCanReply = false;
 
 function ticketError(message = "") {
   ui.message($("#ticket-error"), message);
@@ -297,7 +365,10 @@ async function loadTicket(reportError = true) {
     renderTicket(detail.ticket);
     renderHistory(detail.messages);
     detailStatus.disabled = false;
-    replyForm.hidden = !detail.can_reply;
+    replyForm.hidden = false;
+    ticketCanReply = detail.can_reply;
+    $("#ticket-send").hidden = !ticketCanReply;
+    $("#reply-resolve").hidden = !ticketCanReply;
     $("#ticket-reply-unavailable").hidden = detail.can_reply;
   } catch (error) {
     if (reportError && version === detailVersion) ticketError(error.message);
@@ -308,6 +379,7 @@ function showDetail(item) {
   openTicket = item.id;
   detailStatus.disabled = true;
   replyForm.hidden = true;
+  ticketCanReply = false;
   $("#ticket-reply-unavailable").hidden = true;
   $("#ticket-result").textContent = "";
   ticketError();
@@ -350,15 +422,41 @@ detailStatus.addEventListener("change", () => {
 });
 $("#ticket-draft").addEventListener("click", () => {
   const field = replyForm.elements.text;
-  if (field.value.trim() && !window.confirm("Заменить введённый текст черновиком?")) return;
+  if (field.value.trim() && !window.confirm(ui.t("Заменить введённый текст черновиком?"))) return;
   ticketAction(async id => {
-    const draft = await postJSON("/api/tickets/" + id + "/draft", {});
+    const result = $("#ticket-result");
+    ui.message(result, "Готовим ответ…");
+    result.classList.add("ai-pending");
+    let draft;
+    try {
+      draft = await postJSON("/api/tickets/" + id + "/draft", {tone: replyTone.value});
+    } finally {
+      result.classList.remove("ai-pending");
+      ui.message(result, "");
+    }
     field.value = draft.text;
     replyRequest = undefined;
+    if (draft.engine !== "ai") {
+      ui.message(result, draft.engine === "fallback" ? "AI-провайдер недоступен. Показан локальный черновик."
+        : "Локальный черновик. AI-провайдер можно подключить в профиле.");
+    }
   });
+});
+$("#ticket-copy").addEventListener("click", async () => {
+  const text = replyForm.elements.text.value.trim();
+  if (!text) {ticketError("Введите текст ответа."); return;}
+  ticketError();
+  try {
+    await navigator.clipboard.writeText(text);
+    ui.message($("#ticket-result"), "Ответ скопирован.");
+  } catch {
+    replyForm.elements.text.select();
+    ticketError("Текст выделен. Скопируйте его вручную.");
+  }
 });
 replyForm.addEventListener("submit", event => {
   event.preventDefault();
+  if (!ticketCanReply) return;
   const text = replyForm.elements.text.value.trim();
   if (!text) {ticketError("Введите текст ответа."); return;}
   const status = replyForm.elements.resolve.checked ? "Решено" : "В работе";
@@ -367,7 +465,8 @@ replyForm.addEventListener("submit", event => {
   }
   ticketAction(async id => {
     await postJSON("/api/tickets/" + id + "/reply", replyRequest);
-    replyForm.reset();
+    replyForm.elements.text.value = "";
+    replyForm.elements.resolve.checked = false;
     replyRequest = undefined;
     $("#ticket-result").textContent = ui.t("Ответ отправлен.");
     refresh();
@@ -421,6 +520,7 @@ function applyView(view) {
   else if (mail) loadMailboxes();
   else refresh();
   if (view === "overview") requestAnimationFrame(() => chartInstances.forEach(chart => chart.resize()));
+  if (view === "overview" && changed) loadInsights();
   if (changed) window.scrollTo({top: 0, behavior: "instant"});
 }
 function bindForm(form, submit) {
@@ -724,11 +824,19 @@ document.addEventListener("negan-language-change", () => {
   if (latestAppeals) renderAppeals(latestAppeals.result, latestAppeals.offset);
   if (latestBots) renderBots(latestBots);
   renderMailboxes();
+  if (latestInsights) renderInsights(latestInsights);
 });
 for (const select of $$(".filter-select select", filterForm)) ui.enhanceSelect(select);
 ui.enhanceSelect(dashboardSource);
-dashboardSource.addEventListener("change", () => loadDashboard().catch(error => notify(error.message)));
+ui.enhanceSelect(insightsPeriod);
+insightsPeriod.addEventListener("change", loadInsights);
+insightsRefresh.addEventListener("click", loadInsights);
+dashboardSource.addEventListener("change", () => {
+  loadDashboard().catch(error => notify(error.message));
+  loadInsights();
+});
 refresh();
+loadInsights();
 
 setInterval(() => {
   if (document.hidden) return;

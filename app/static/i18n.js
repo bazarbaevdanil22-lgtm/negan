@@ -9,6 +9,34 @@ const interfaceText = `
 Импорт данных|Maʼlumotlarni import qilish|Import data
 Интеграции|Integratsiyalar|Integrations
 Почта|Pochta|Mail
+AI-резюме за период|Davr uchun AI xulosasi|AI summary for the period
+Период сводки|Xulosa davri|Summary period
+Последние 14 дней|Oxirgi 14 kun|Last 14 days
+Последние 30 дней|Oxirgi 30 kun|Last 30 days
+Обновить сводку|Xulosani yangilash|Refresh summary
+Частые темы и ключевые слова|Koʻp uchraydigan mavzular va kalit soʻzlar|Common topics and keywords
+Готовим сводку…|Xulosa tayyorlanmoqda…|Preparing summary…
+За этот период обращений нет.|Bu davrda murojaatlar yoʻq.|No tickets in this period.
+Локальная сводка. AI-провайдер можно подключить в профиле.|Mahalliy xulosa. AI provayderini profilda ulash mumkin.|Local summary. You can connect an AI provider in your profile.
+AI-провайдер недоступен. Показана локальная сводка.|AI provayderi ishlamayapti. Mahalliy xulosa koʻrsatildi.|The AI provider is unavailable. Showing a local summary.
+Проанализировано обращений|Tahlil qilingan murojaatlar|Tickets analyzed
+Повторяющиеся темы пока не найдены.|Takrorlanuvchi mavzular hali topilmadi.|No recurring topics found yet.
+Тон ответа|Javob ohangi|Reply tone
+Вежливый и эмпатичный|Xushmuomala va hamdard|Polite and empathetic
+Официальный|Rasmiy|Formal
+Краткий|Qisqa|Brief
+Сгенерировать AI-ответ|AI javobini yaratish|Generate AI reply
+Отправить клиенту|Mijozga yuborish|Send to customer
+Скопировать|Nusxalash|Copy
+Ответ скопирован.|Javob nusxalandi.|Reply copied.
+Текст выделен. Скопируйте его вручную.|Matn belgilandi. Uni qoʻlda nusxalang.|Text selected. Copy it manually.
+Готовим ответ…|Javob tayyorlanmoqda…|Preparing reply…
+Заменить введённый текст черновиком?|Kiritilgan matn qoralama bilan almashtirilsinmi?|Replace the current text with the draft?
+AI-провайдер недоступен. Показан локальный черновик.|AI provayderi ishlamayapti. Mahalliy qoralama koʻrsatildi.|The AI provider is unavailable. Showing a local draft.
+Локальный черновик. AI-провайдер можно подключить в профиле.|Mahalliy qoralama. AI provayderini profilda ulash mumkin.|Local draft. You can connect an AI provider in your profile.
+Для отправки нужен активный бот или почтовый ящик этого обращения.|Yuborish uchun shu murojaatning boti yoki pochta qutisi faol boʻlishi kerak.|Sending requires this ticket’s active bot or mailbox.
+На этом сервере SMTP недоступен. Скопируйте ответ для отправки из почты.|Bu serverda SMTP ishlamaydi. Javobni pochtadan yuborish uchun nusxalang.|SMTP is unavailable on this server. Copy the reply to send it from your mailbox.
+Почтовый сервер не принял ответ. Проверьте доступ к SMTP и пароль приложения.|Pochta serveri javobni qabul qilmadi. SMTP ruxsati va ilova parolini tekshiring.|The mail server rejected the reply. Check SMTP access and the app password.
 Эмоции, жалобы и динамика обращений из Telegram и Email.|Telegram va Email murojaatlarining hissiyotlari, shikoyatlari va dinamikasi.|Emotions, complaints, and ticket trends from Telegram and email.
 Поиск и фильтрация обращений из Telegram и Email.|Telegram va Email murojaatlarini qidirish va filtrlash.|Search and filter Telegram and email tickets.
 Подключите ящики, чтобы анализировать входящие письма.|Kiruvchi xatlarni tahlil qilish uchun pochta qutilarini ulang.|Connect mailboxes to analyze incoming email.

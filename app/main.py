@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import analysis_profile, auth, db, google_oauth, mailboxes, telegram, tickets
+from . import analysis_profile, auth, db, google_oauth, insights, mailboxes, telegram, tickets
 from .imports import MAX_BYTES, parse_file
 from .models import Appeal, AppealInput, Category, Channel, Emotion, Priority, Source, TicketStatus
 from .nlp import local_analysis
@@ -42,6 +42,7 @@ app.include_router(telegram.bots_router)
 app.include_router(telegram.webhook_router)
 app.include_router(tickets.router)
 app.include_router(mailboxes.router)
+app.include_router(insights.router)
 workspace = APIRouter(prefix="/api", dependencies=[Depends(auth.require_login)])
 CurrentUser = Annotated[int, Depends(auth.require_login)]
 
