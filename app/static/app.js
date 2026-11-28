@@ -39,9 +39,10 @@ function updateFormats() {
 }
 updateFormats();
 const filterForm = $("#filters");
-const moveFilterIndicator = motion.indicator(filterForm, "select, .search, .check-field", "filter");
+const filterFields = ".filter-select, .search, .check-field";
+const moveFilterIndicator = motion.indicator(filterForm, filterFields, "filter");
 filterForm.addEventListener("focusin", event => {
-  const field = event.target.closest("select, .search, .check-field");
+  const field = event.target.closest(filterFields);
   if (field) moveFilterIndicator(field);
 });
 let offset = 0;
@@ -614,6 +615,7 @@ document.addEventListener("negan-language-change", () => {
   if (latestAppeals) renderAppeals(latestAppeals.result, latestAppeals.offset);
   if (latestBots) renderBots(latestBots);
 });
+for (const select of $$(".filter-select select", filterForm)) ui.enhanceSelect(select);
 refresh();
 
 setInterval(() => {

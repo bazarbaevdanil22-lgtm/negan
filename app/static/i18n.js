@@ -280,6 +280,7 @@ const ui = (() => {
       button.addEventListener("click", async () => {
         select.value = option.value;
         update();
+        if (select.form) select.dispatchEvent(new Event("input", {bubbles: true}));
         await close(true);
         select.dispatchEvent(new Event("change", {bubbles: true}));
       });
@@ -360,6 +361,7 @@ const ui = (() => {
     });
     select.addEventListener("change", update);
     document.addEventListener("negan-language-change", update);
+    select.form?.addEventListener("reset", () => queueMicrotask(update));
     popup.append(...buttons);
     container.append(trigger, popup);
     select.hidden = true;
@@ -371,5 +373,5 @@ const ui = (() => {
 
   enhanceSelect(languages);
   enhanceSelect(themes);
-  return {t, message, get locale() {return locale();}};
+  return {t, message, enhanceSelect, get locale() {return locale();}};
 })();
