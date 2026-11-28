@@ -81,6 +81,7 @@
 .site-navigation .nav-item:hover { background: var(--negan-soft); }
 .site-navigation .nav-item.active [data-icon] { color: inherit; }
 .site-navigation nav[data-motion-indicator="x"] > .motion-indicator {
+  inset: 0 auto auto 0;
   border-radius: 8px;
   background: var(--negan-soft);
   box-shadow: none;
@@ -138,10 +139,6 @@
     text-align: center;
     white-space: normal;
     overflow-wrap: anywhere;
-  }
-  .site-navigation nav > .motion-indicator { display: none; }
-  .site-navigation nav[data-motion-indicator] .nav-item.active {
-    background: var(--negan-soft);
   }
 }
 @media (max-width: 560px) {

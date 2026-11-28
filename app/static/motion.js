@@ -126,12 +126,16 @@ const motion = (() => {
       const size = horizontal ? active.offsetWidth : active.offsetHeight;
       if (!size) return;
       if (fixedCorners) {
-        const width = size + "px";
+        const width = active.offsetWidth + "px";
+        const height = active.offsetHeight + "px";
         if (marker.style.width !== width) marker.style.width = width;
+        if (marker.style.height !== height) marker.style.height = height;
       }
-      const transform = axis === "filter"
+      const transform = fixedCorners
+        ? `translate(${active.offsetLeft}px, ${active.offsetTop}px)`
+        : axis === "filter"
         ? `translate(${start}px, ${active.offsetTop + active.offsetHeight - 2}px) scaleX(${size / 100})`
-        : horizontal ? `translateX(${start}px) scaleX(${fixedCorners ? 1 : size / 100})`
+        : horizontal ? `translateX(${start}px) scaleX(${size / 100})`
         : `translateY(${start}px) scaleY(${size / 40})`;
       if (marker.style.transform !== transform) marker.style.transform = transform;
       if (!positioned) {
