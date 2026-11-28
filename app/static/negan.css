@@ -235,6 +235,12 @@
   max-height: min(250px, 45vh);
   overflow-y: auto;
 }
+#filter-emotion-options {
+  width: max(100%, 176px);
+  max-width: calc(100vw - 16px);
+  inset-inline-start: var(--popup-offset, 0px);
+}
+#filter-emotion-options .preference-option { overflow-wrap: normal; }
 @media (max-width: 560px) {
   .site-utility .preference-trigger {
     width: 100%;

@@ -302,7 +302,14 @@ const ui = (() => {
         : {opacity: getComputedStyle(popup).opacity, transform: getComputedStyle(popup).transform};
       animation?.cancel();
       animation = undefined;
-      if (opening) popup.hidden = false;
+      if (opening) {
+        popup.hidden = false;
+        if (select.id === "filter-emotion") {
+          const viewportRight = root.clientWidth - 8;
+          const right = container.getBoundingClientRect().left + popup.offsetWidth;
+          popup.style.setProperty("--popup-offset", Math.min(0, viewportRight - right) + "px");
+        }
+      }
       if (reducedMotion.matches || !popup.animate) {
         popup.hidden = !opening;
         return Promise.resolve();
