@@ -113,6 +113,7 @@
   color: var(--negan-ink);
 }
 [data-theme="dark"] :is(.card h2, .metric h2, .metric b, .donut-label b, td, .page-head h1) { color: var(--negan-ink); }
+[data-theme="dark"] .journal .preview { color: var(--negan-ink); }
 [data-theme="dark"] :is(.button.secondary, .button.quiet, .auth-brand, .integration-steps a) {
   background: transparent;
   color: var(--negan-accent);
