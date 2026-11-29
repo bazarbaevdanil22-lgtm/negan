@@ -86,8 +86,11 @@ function notify(message) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {toast.hidden = true;}, 4200);
 }
+function optionLabel(select, value) {
+  return ui.t(select.id === "filter-channel" && value === "Email" ? "Почта" : value);
+}
 function options(select, values) {
-  values.forEach(value => select.add(new Option(ui.t(value), value)));
+  values.forEach(value => select.add(new Option(optionLabel(select, value), value)));
 }
 function query() {
   return new URLSearchParams([...new FormData(filterForm)].filter(([, value]) => value.trim()));
@@ -761,7 +764,7 @@ $$("[data-icon]").forEach(element => {element.innerHTML = icon(element.dataset.i
 options(filterForm.elements.emotion, Object.keys(emotionStyle));
 options(filterForm.elements.category, categories);
 options(filterForm.elements.priority, Object.keys(priorityStyle));
-options(filterForm.elements.channel, ["Telegram", ...channels]);
+options(filterForm.elements.channel, ["Telegram", "Чат", "Email"]);
 options(filterForm.elements.status, Object.keys(statusStyle));
 options(detailStatus, Object.keys(statusStyle));
 options($("#create-form").elements.channel, channels);
@@ -817,7 +820,7 @@ document.addEventListener("negan-language-change", () => {
   localizeView();
   for (const select of $$("select", filterForm).concat(detailStatus, $("#create-form").elements.channel)) {
     for (const option of select.options) {
-      if (option.value) option.textContent = ui.t(option.value);
+      if (option.value) option.textContent = optionLabel(select, option.value);
     }
   }
   refreshTheme();
