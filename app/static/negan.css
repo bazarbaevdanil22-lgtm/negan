@@ -220,6 +220,10 @@
   color: var(--negan-accent);
 }
 .journal { overflow: visible; }
+.journal > .pagination {
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
+}
 .filter-select { min-width: 0; max-width: 100%; }
 .filter-select :is(select, .preference-trigger) {
   width: 100%;
